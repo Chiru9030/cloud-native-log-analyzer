@@ -1,0 +1,35 @@
+services:
+  log-analyzer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ghcr.io/chiru9030/cloud-native-log-analyzer:v1.0.0
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8000"
+      DATA_DIR: "/app/data"
+      SIEM_API_KEY: "${SIEM_API_KEY:-change-siem-shipper-key-in-prod!!}"
+      SESSION_SECRET: "${SESSION_SECRET:-change-siem-hmac-secret-in-prod!!}"
+      ALERT_WEBHOOK_URL: "${ALERT_WEBHOOK_URL:-}"
+      BRUTEFORCE_BURST_THRESHOLD: "${BRUTEFORCE_BURST_THRESHOLD:-5}"
+      RATE_LIMIT_RPM: "${RATE_LIMIT_RPM:-120}"
+      LOG_LEVEL: "${LOG_LEVEL:-INFO}"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    volumes:
+      - siem_data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/healthz >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  siem_data:

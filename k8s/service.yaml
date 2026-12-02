@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloud-log-analyzer
+  namespace: cloud-log-analyzer
+spec:
+  selector:
+    app: cloud-log-analyzer
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8000
+  type: ClusterIP

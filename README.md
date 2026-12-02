@@ -1,49 +1,76 @@
-# Cloud-Native Log Analyzer SaaS
+# Cloud-Native Log Analyzer SIEM (`v1.0.0`)
 
-A FastAPI-based microservice designed to ingest application or system logs via Webhooks and instantly detect critical security anomalies and attack indicators.
+![Python](https://img.shields.io/badge/Python-3.12%2B%20FastAPI-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![SIEM](https://img.shields.io/badge/SIEM-Burst%20Correlation%20%2B%20Triage-22D3EE?style=for-the-badge)
+![SQLite WAL](https://img.shields.io/badge/SQLite-WAL%20Alert%20Store-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Non--Root%20Read--Only-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![Kubernetes](https://img.shields.io/badge/Kubernetes-Hardened%20Manifests-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white)
 
-## 📖 Complete Brief
-This project serves as a lightweight Security Information and Event Management (SIEM) backend MVP. Built with Python's FastAPI framework for high-performance asynchronous request handling, it exposes a webhook endpoint (`/ingest`) where distributed systems can send their log entries. As logs stream in, the service passes them through a rule-based heuristic engine looking for common attack signatures (e.g., unauthorized access attempts, SQL injection syntax, or segmentation faults). Alerts are dynamically generated and available via a RESTful dashboard endpoint. 
+A cloud-native **SIEM log ingestion & security alert correlator** supporting multi-service webhook log streaming (`POST /api/ingest`, `/api/ingest/batch`), **SQLi / CMDi / XSS / Path Traversal / IAM Privilege Escalation / Segfault** rule detection, **sliding-window credential-stuffing burst correlation**, persistent **SQLite WAL** alert triage (`OPEN -> ACKNOWLEDGED -> RESOLVED`), optional Slack/SIEM outbound alerting, and a CSP-strict SOC dashboard.
 
-## ✨ Features
-- **Real-Time Webhook Ingestion:** Lightning-fast POST endpoint designed for massive log dumping.
-- **Immediate Anomaly Detection:** Pattern matching for critical security events instantly triggers alerts.
-- **RESTful Alert Dashboard:** Endpoints to monitor overall log processing statistics and view high-priority alerts.
-- **Asynchronous Architecture:** Uses `uvicorn` and FastAPI for non-blocking I/O operations, mimicking production-ready cloud-native services.
+## Live Demo & Screenshots
 
-## 🛠 Prerequisites
-- Python 3.x
-- FastAPI and Uvicorn (`pip install fastapi uvicorn`)
+![Cloud-Native SIEM Console Screenshot](docs/screenshot.png)
 
-## 🚀 How to Run
+<details>
+<summary>Watch Live Log Ingestion, IAM Escalation Correlation & Incident Ack Walkthrough (GIF)</summary>
 
-1. **Navigate to the analyzer directory:**
-   ```bash
-   cd ./cloud-native-log-analyzer/
-   ```
+![Cloud-Native SIEM Live Demo](docs/demo.gif)
 
-2. **Install dependencies:**
-   ```bash
-   pip3 install -r requirements.txt
-   ```
-   *(Alternatively, run: `pip3 install fastapi uvicorn`)*
+</details>
 
-3. **Start the application:**
-   ```bash
-   python3 main.py
-   ```
-   The service will start running locally on `http://0.0.0.0:8000`.
+## Architecture
 
-4. **Testing the Webhook (Simulating Log Ingestion):**
-   Open another terminal and use `curl` to send a POST request containing a malicious log entry:
-   ```bash
-   curl -X POST "http://localhost:8000/ingest" \
-     -H "Content-Type: application/json" \
-     -d '{"log": "Warning: SQL syntax error near SELECT * FROM users"}'
-   ```
+```mermaid
+flowchart LR
+  Pod["Kubernetes Pods / App Shippers"] -->|POST /api/ingest + X-API-Key| API["FastAPI + Sliding Rate Limit + CSP"]
+  UI["SIEM Triage Workbench (CSP-Strict)"] -->|scrypt / HS256 JWT| API
+  CLI["CLI: python main.py evaluate"] --> CORR["SIEM Signature & Brute-Force Burst Correlator"]
+  API --> CORR
+  CORR --> DB[("SQLite WAL (log_entries + siem_alerts)")]
+  CORR -->|CRITICAL Alerts| Hook["Optional Outbound Alert Webhook"]
+```
 
-5. **Viewing Alerts:**
-   In your browser or via `curl`, fetch the generated security alerts:
-   ```bash
-   curl http://localhost:8000/dashboard/alerts
-   ```
+## Quick Start
+
+### 1. Local Setup (Python 3.12+)
+
+```bash
+cp .env.example .env
+pip install -r requirements.txt
+pytest -v
+
+# Start SIEM Console
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+# Evaluate a log event via CLI
+python main.py evaluate "AssumeRole PrivilegeEscalation admin policy"
+```
+
+### 2. Docker (`--read-only` Non-Root)
+
+```bash
+docker compose up --build -d
+```
+
+Or run standalone container using `.env`:
+
+```bash
+docker build -t cloud-native-log-analyzer:v1.0.0 .
+docker run -d --name siem-analyzer \
+  --read-only \
+  --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+  --tmpfs /app/data:rw,uid=1000,gid=1000 \
+  --env-file .env \
+  -p 8000:8000 \
+  cloud-native-log-analyzer:v1.0.0
+```
+
+### 3. Kubernetes, Render & Ubuntu VM
+
+```bash
+kubectl apply -f k8s/
+sudo bash deploy/vm/bootstrap.sh
+```
+
+Render blueprint included in [`render.yaml`](render.yaml).

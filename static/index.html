@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cloud-Native Log Analyzer v1.0 | SIEM Alert Correlator</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">SL</div>
+        <div>
+          <div class="title-row">
+            <h1>Cloud-Native Log Analyzer</h1>
+            <span class="badge">SIEM CORRELATOR v1.0 • SQLITE WAL</span>
+          </div>
+          <p class="subtitle">Multi-Service Log Ingestion • Credential-Stuffing Burst Correlation • Incident Alert Triage</p>
+        </div>
+      </div>
+
+      <div class="auth-bar">
+        <span id="authStatus" class="pill pill-locked">SIEM LOCKED</span>
+        <input id="apiKeyInput" type="password" placeholder="SIEM Shipper Key">
+        <button id="authBtn" type="button" class="btn btn-primary">Authenticate</button>
+      </div>
+    </header>
+
+    <section class="kpis">
+      <article class="kpi">
+        <span class="kpi-label">LOGS INGESTED</span>
+        <strong id="kpiLogs" class="kpi-val accent-cyan">0</strong>
+        <span class="kpi-sub">Indexed Cloud Events</span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-label">TOTAL ALERTS TRIGGERED</span>
+        <strong id="kpiAlerts" class="kpi-val accent-rose">0</strong>
+        <span class="kpi-sub">SQLi / CMDi / IAM / Brute-Force</span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-label">OPEN INCIDENTS</span>
+        <strong id="kpiOpen" class="kpi-val accent-amber">0</strong>
+        <span class="kpi-sub">Awaiting Triage</span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-label">ALERT WORKFLOW</span>
+        <strong class="kpi-val accent-emerald">WAL Sync</strong>
+        <span class="kpi-sub">Open -&gt; Acknowledged</span>
+      </article>
+    </section>
+
+    <main class="grid-2-main">
+      <form id="ingestForm" class="card">
+        <div class="card-head">
+          <h2>Ingest Log / Telemetry Stream</h2>
+          <div class="presets">
+            <button id="presetSqliBtn" type="button" class="btn btn-ghost">SQLi Probe</button>
+            <button id="presetIamBtn" type="button" class="btn btn-ghost">IAM Escalation</button>
+          </div>
+        </div>
+        <div class="grid-2-small">
+          <div class="field">
+            <label for="svcName">Cloud Service / Pod</label>
+            <input id="svcName" type="text" value="edge-ingress-pod" required>
+          </div>
+          <div class="field">
+            <label for="srcIp">Source IP</label>
+            <input id="srcIp" type="text" value="198.51.100.42" required>
+          </div>
+        </div>
+        <div class="field spacer">
+          <label for="logMsg">Raw Log Event Line</label>
+          <textarea id="logMsg" rows="4">2026-12-03T00:15:00Z WARN [edge-ingress] SQL syntax error near UNION SELECT password_hash FROM users</textarea>
+        </div>
+        <div class="bar-end spacer">
+          <button id="ingestBtn" type="submit" class="btn btn-primary">Ingest &amp; Correlate Log</button>
+        </div>
+      </form>
+
+      <article class="card">
+        <div class="card-head">
+          <h2>Active SIEM Security Alerts</h2>
+          <button id="refreshBtn" type="button" class="btn btn-ghost">Refresh</button>
+        </div>
+        <div id="alertsList" class="empty-note">Authenticate and click Ingest &amp; Correlate Log to inspect correlated SIEM incidents.</div>
+      </article>
+    </main>
+
+    <div id="toast" class="toast hidden" role="status"></div>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
